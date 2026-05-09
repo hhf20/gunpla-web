@@ -1,0 +1,487 @@
+// PMA database schema
+// SQLite + Prisma ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Admin users
+model AdminUser {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  name      String?
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Manufacturers
+model Manufacturer {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  nameEn      String?
+  country     String
+  foundedYear Int?
+  website     String?
+  logo        String?
+  description String?
+  kitCount    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  models      Model[]
+}
+
+// Core archive model / kit entity
+model Model {
+  id                 String        @id @default(cuid())
+  archiveNumber      String        @unique
+  name               String
+  nameEn             String?
+  brand              String
+  manufacturerId     String?
+  manufacturer       Manufacturer? @relation(fields: [manufacturerId], references: [id])
+  scale              String
+  grade              String
+  series             String
+  releaseYear        Int
+  releaseMonth       Int?
+  releasePrice       Int?
+
+  // Pricing
+  productCode        String?
+  originalPriceJPY   Int?
+  originalPriceCNY   Int?
+  currentPriceMinCNY Int?
+  currentPriceMaxCNY Int?
+
+  // Reprint
+  reprintPlan        String?
+  reprintDate        String?
+  reprintPriceJPY    Int?
+
+  // Product info
+  boxDimensions      String?
+  ageRating          String?
+  requiresBattery    Boolean       @default(false)
+  piecesCount        Int?
+  runnerCount        Int?
+  height             String?
+  weight             String?
+  material           String?
+
+  // Difficulty
+  paintDifficulty    String?
+  customizationLevel String?
+  assemblyDifficulty String?
+
+  // Distribution
+  distributionType   String?
+  rarity             String?
+  markingType        String?
+  instructionManual  String?
+  partsListUrl       String?
+  boxArtUrl          String?
+
+  // Content
+  description        String?
+  specifications     String?
+  status             String        @default("released")
+  reviewStatus       String        @default("approved")
+  reviewNote         String?
+  reviewedAt         DateTime?
+  reviewedBy         String?
+  rating             Float         @default(0)
+  ratingCount        Int           @default(0)
+  inCollection       Boolean       @default(false)
+  isLegendary        Boolean       @default(false)
+  isFeatured         Boolean       @default(false)
+  editorPick         Boolean       @default(false)
+  tags               String?
+  images             String?
+  thumbnail          String?
+
+  // Metadata
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  createdBy          String?
+
+  armaments          Armament[]
+  relatedVariants    RelatedVariant[]
+  works              Work[]
+  submissions        ModelSubmission[]
+}
+
+// Armaments
+model Armament {
+  id          String  @id @default(cuid())
+  modelId     String
+  model       Model   @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  name        String
+  nameEn      String?
+  description String?
+  count       Int     @default(1)
+  imageUrl    String?
+}
+
+// Related variants
+model RelatedVariant {
+  id          String @id @default(cuid())
+  modelId     String
+  model       Model  @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  modelNumber String
+  name        String
+  scale       String
+  grade       String
+  releaseYear Int
+  thumbnail   String?
+}
+
+// Encyclopedia content
+model EncyclopediaCategory {
+  id          String                 @id @default(cuid())
+  slug        String                 @unique
+  title       String
+  description String?
+  icon        String?
+  order       Int                    @default(0)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  articles    EncyclopediaArticle[]
+}
+
+model EncyclopediaArticle {
+  id           String               @id @default(cuid())
+  slug         String               @unique
+  categoryId   String
+  category     EncyclopediaCategory @relation(fields: [categoryId], references: [id])
+  title        String
+  subtitle     String?
+  content      String               @default("")
+  summary      String?
+  coverImage   String?
+  tags         String?
+  type         String?
+  reviewStatus String               @default("approved")
+  reviewNote   String?
+  reviewedAt   DateTime?
+  reviewedBy   String?
+  views        Int                  @default(0)
+  rating       Float                @default(0)
+  isHot        Boolean              @default(false)
+  author       String?
+  authorId     String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+}
+
+model Work {
+  id            String    @id @default(cuid())
+  title         String
+  description   String?
+  category      String
+  tags          String?
+  imageUrls     String
+  coverImageUrl String?
+  modelId       String?
+  model         Model?    @relation(fields: [modelId], references: [id])
+  modelName     String?
+  authorId      String?
+  authorName    String
+  reviewStatus  String    @default("pending")
+  reviewNote    String?
+  reviewedAt    DateTime?
+  reviewedBy    String?
+  views         Int       @default(0)
+  likes         Int       @default(0)
+  isFeatured    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+// Community
+model CommunityPost {
+  id           String           @id @default(cuid())
+  authorName   String
+  authorRole   String?
+  authorRank   Int?
+  content      String
+  images       String?
+  modelId      String?
+  modelName    String?
+  reviewStatus String           @default("approved")
+  reviewNote   String?
+  reviewedAt   DateTime?
+  reviewedBy   String?
+  likes        Int              @default(0)
+  comments     Int              @default(0)
+  shares       Int              @default(0)
+  isHot        Boolean          @default(false)
+  isOfficial   Boolean          @default(false)
+  isHidden     Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  replies      CommunityReply[]
+}
+
+model CommunityReply {
+  id         String        @id @default(cuid())
+  postId     String
+  post       CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorName String
+  content    String
+  likes      Int           @default(0)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+model HotTopic {
+  id    String @id @default(cuid())
+  tag   String @unique
+  count Int    @default(0)
+  trend String @default("flat")
+}
+
+// User level and scoring system
+model User {
+  id             String              @id @default(cuid())
+  username       String              @unique
+  email          String              @unique
+  password       String?
+  avatar         String?
+
+  // Score system
+  score          Int                 @default(0)
+  totalScore     Int                 @default(0) // Lifetime score that does not decrease
+
+  // Current level
+  levelId        String?
+  level          UserLevel?          @relation(fields: [levelId], references: [id])
+
+  // Equipped custom title
+  title          String?             // Currently equipped title
+
+  // User activity stats
+  contributions  Int                 @default(0)
+  reviews        Int                 @default(0)
+  collections    Int                 @default(0)
+  works          Int                 @default(0)
+
+  // Status flags
+  isActive       Boolean             @default(true)
+  isAdmin        Boolean             @default(false)
+
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  // Relations
+  scoreLogs      ScoreLog[]
+  unlockedTitles UserUnlockedTitle[]
+  modelSubmissions ModelSubmission[]
+}
+
+model UserLevel {
+  id            String      @id @default(cuid())
+  order         Int         @unique // Level order from 1 to 20
+
+  // Display information
+  name          String      // Level name, such as "Builder"
+  title         String      // Title, such as "Junior Builder"
+  description   String?     // Level description
+
+  // Presentation
+  badge         String      // Badge icon or emoji
+  color         String      // Theme color, for example "#FF6B6B"
+  effect        String?     // Visual effect, such as "glow" or "legendary"
+
+  // Score requirements
+  minScore      Int         // Minimum required score
+  maxScore      Int?        // Maximum score, null means no upper bound
+
+  // Unlock reward
+  unlockTitleId String?     // ID of the title unlocked at this level
+  unlockTitle   UserTitle?  @relation(fields: [unlockTitleId], references: [id])
+
+  // Permissions
+  permissions   String?     // JSON permission config
+
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  users         User[]
+}
+
+model UserTitle {
+  id            String              @id @default(cuid())
+  name          String              @unique // Title name
+  description   String?             // Title description
+  badge         String              // Badge
+  color         String              // Color
+  rarity        String              @default("common") // common, rare, epic, legendary
+
+  // Unlock conditions
+  condition     String?             // Unlock condition description
+  autoUnlock    Boolean             @default(false) // Whether it unlocks automatically
+  unlockScore   Int?                // Score required to unlock
+  unlockLevelId String?             // Level required to unlock
+
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+
+  levels        UserLevel[]
+  unlockedBy    UserUnlockedTitle[]
+}
+
+model UserUnlockedTitle {
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  titleId    String
+  title      UserTitle  @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  unlockedAt DateTime   @default(now())
+  isEquipped Boolean    @default(false)
+
+  @@unique([userId, titleId])
+}
+
+model ScoreLog {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  score       Int      // Delta score, can be negative
+  totalScore  Int      // Total score after the change
+  type        String   // contribution, review, daily, achievement, etc.
+  description String   // Description
+
+  relatedId   String?  // Related record ID
+  relatedType String?  // Related record type
+
+  createdAt   DateTime @default(now())
+}
+
+// Legacy contributor compatibility
+model Contributor {
+  id            String   @id @default(cuid())
+  username      String   @unique
+  avatar        String?
+  role          String
+  score         Int      @default(0)
+  rank          Int      @default(0)
+  contributions Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Trending and activity
+model TrendingItem {
+  id          String   @id @default(cuid())
+  modelId     String
+  rank        Int
+  delta       Int      @default(0)
+  weeklyViews Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ArchiveActivity {
+  id          String   @id @default(cuid())
+  type        String
+  title       String
+  description String?
+  username    String
+  rating      Float?
+  createdAt   DateTime @default(now())
+}
+
+// Site settings singleton
+model SiteSettings {
+  id                String   @id @default("default")
+  kitCount          Int      @default(0)
+  manufacturerCount Int      @default(0)
+  imageCount        Int      @default(0)
+  contributorCount  Int      @default(0)
+  updatedAt         DateTime @updatedAt
+}
+
+// Uploaded files
+model UploadedFile {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  createdAt    DateTime @default(now())
+}
+
+model ModelSubmission {
+  id                 String   @id @default(cuid())
+  targetModelId      String?
+  targetModel        Model?   @relation(fields: [targetModelId], references: [id])
+  submitterId        String
+  submitter          User     @relation(fields: [submitterId], references: [id], onDelete: Cascade)
+  type               String   @default("create")
+  reviewStatus       String   @default("pending")
+  reviewNote         String?
+  reviewedAt         DateTime?
+  reviewedBy         String?
+
+  archiveNumber      String?
+  name               String
+  nameEn             String?
+  brand              String
+  manufacturerId     String?
+  scale              String
+  grade              String
+  series             String
+  releaseYear        Int
+  releaseMonth       Int?
+  releasePrice       Int?
+  productCode        String?
+  originalPriceJPY   Int?
+  originalPriceCNY   Int?
+  currentPriceMinCNY Int?
+  currentPriceMaxCNY Int?
+  reprintPlan        String?
+  reprintDate        String?
+  reprintPriceJPY    Int?
+  boxDimensions      String?
+  ageRating          String?
+  requiresBattery    Boolean  @default(false)
+  piecesCount        Int?
+  runnerCount        Int?
+  height             String?
+  weight             String?
+  material           String?
+  paintDifficulty    String?
+  customizationLevel String?
+  assemblyDifficulty String?
+  distributionType   String?
+  rarity             String?
+  markingType        String?
+  instructionManual  String?
+  partsListUrl       String?
+  boxArtUrl          String?
+  description        String?
+  specifications     String?
+  status             String   @default("released")
+  tags               String?
+  images             String?
+  thumbnail          String?
+  changeReason       String?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
